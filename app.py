@@ -20,6 +20,7 @@ Contract the tests rely on:
 """
 
 import difflib
+import hashlib
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -140,15 +141,20 @@ def live(rules: Rules) -> None:
     screener_name = st.selectbox("Screener", SCREENER_NAMES)
     persona_set = st.radio("Personas", ["core", "extended"], horizontal=True)
 
-    if upload is not None and state.get("upload_name") != upload.name:
-        try:
-            state.original = parse.parse_cv(upload.getvalue())
-        except parse.ParseError as e:
-            st.error(str(e))
+    if upload is not None:
+        pdf_bytes = upload.getvalue()
+        upload_id = hashlib.sha256(pdf_bytes).digest()
+        if state.get("upload_id") != upload_id:
+            state.upload_id = upload_id
+            for key in ("original", "parse_error", "versions", "run", "run_filename"):
+                state.pop(key, None)
+            try:
+                state.original = parse.parse_cv(pdf_bytes)
+            except parse.ParseError as e:
+                state.parse_error = str(e)
+        if "parse_error" in state:
+            st.error(state.parse_error)
             return
-        state.upload_name = upload.name
-        for key in ("versions", "run", "run_filename"):
-            state.pop(key, None)
     if "original" not in state:
         return
 

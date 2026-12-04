@@ -5,7 +5,7 @@ import streamlit as st
 from streamlit.testing.v1 import AppTest
 
 import screeners
-from twin import bundle, runner
+from twin import bundle, parse, runner
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -52,6 +52,30 @@ def test_missing_rules_file_shows_a_plain_error(tmp_path, monkeypatch):
     monkeypatch.setenv("TWIN_RULES_PATH", str(tmp_path / "gone.yaml"))
     at = _app().run()
     assert any("gone.yaml" in e.value for e in at.error)
+
+
+def test_upload_changes_are_parsed_once_and_errors_stay_on_step_one(no_keys, monkeypatch, original):
+    upload = Mock()
+    upload.getvalue.return_value = b"first file"
+    monkeypatch.setattr(st, "file_uploader", Mock(return_value=upload))
+    parse_cv = Mock(side_effect=[original, parse.ParseError("The provider reply contained invalid JSON.")])
+    monkeypatch.setattr(parse, "parse_cv", parse_cv)
+
+    at = _app().run()
+    assert not at.exception
+    fields = [field for field in at.text_area if field.label == "CV (JSON, editable)"]
+    assert len(fields) == 1
+    assert parse.CV.model_validate_json(fields[0].value) == original
+    at.run()
+    parse_cv.assert_called_once_with(b"first file")
+
+    upload.getvalue.return_value = b"replacement file"
+    at.run()
+    assert not at.exception
+    assert any("contained invalid JSON" in error.value for error in at.error)
+    assert not any(field.label == "CV (JSON, editable)" for field in at.text_area)
+    at.run()
+    assert parse_cv.call_count == 2
 
 
 def test_missing_rules_file_shows_no_traceback(tmp_path, monkeypatch):
