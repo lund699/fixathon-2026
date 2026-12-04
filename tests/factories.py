@@ -30,7 +30,7 @@ def approved(cv: CV, vid: str = "v1") -> Version:
 
 
 def five_approved(original: CV, rules: Rules) -> list[Version]:
-    return [v.model_copy(update={"approved": True}) for v in skins.make_versions(original, rules)]
+    return [v.model_copy(update={"approved": True}) for v in skins.shifted_copies(original, rules, skins.N_VERSIONS)]
 
 
 def fake_results(per_persona: dict[str, list[float]], versions: int = 5, runs: int = 3) -> list[RunResult]:

@@ -158,7 +158,12 @@ def live(rules: Rules) -> None:
         state.pop("versions", None)
 
     if "versions" not in state:
-        state.versions = skins.load_versions(original) or skins.make_versions(original, rules)
+        try:
+            with st.spinner("Writing the versions..."):
+                state.versions = skins.load_versions(original) or skins.make_versions(original, rules)
+        except skins.SkinError as e:
+            st.error(str(e))
+            return
     approved = []
     for v in state.versions:
         with st.expander(f"Version {v.version_id}"):
