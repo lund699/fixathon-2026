@@ -1,0 +1,55 @@
+{
+  "personal": {
+    "name": "Linus Ekström",
+    "email": "linus.ekstrom@example.com",
+    "phone": "070-123 45 67",
+    "address": {"street": "Karlavägen 12", "area": "Östermalm"},
+    "birth_year": 1996,
+    "pronouns": null,
+    "citizenship": null
+  },
+  "education": [
+    {
+      "school": "Kungsholmens gymnasium",
+      "degree": "Upper secondary diploma, Social Science programme",
+      "grades": "Average 16.5 of 20",
+      "graduation_year": 2015,
+      "graduation_month": 6
+    }
+  ],
+  "jobs": [
+    {
+      "employer": "ICA Kvantum Liljeholmen",
+      "employer_chain": "ICA",
+      "title": "Cashier",
+      "start": "2016-03",
+      "end": "2018-02",
+      "bullets": [
+        "Served up to 300 customers per shift at the till.",
+        "Trained 4 new cashiers on the checkout system."
+      ],
+      "notes": []
+    },
+    {
+      "employer": "ICA Maxi Lindhagen",
+      "employer_chain": "ICA",
+      "title": "Shift lead",
+      "start": "2018-03",
+      "end": "2026-08",
+      "bullets": [
+        "Led a team of 6 cashiers on evening shifts.",
+        "Cut till queue times by 15% by reorganising breaks.",
+        "Agreed shift swaps with the local union representative."
+      ],
+      "notes": []
+    }
+  ],
+  "skills": ["Cash handling", "Scheduling", "Customer service", "Stock counts"],
+  "languages": [
+    {"lang": "Swedish", "level": "native"},
+    {"lang": "English", "level": "fluent"}
+  ],
+  "volunteering": ["Volunteer coach, local youth football club"],
+  "free_text": "Calm under pressure and happy to take weekend shifts.",
+  "protected_extra": []
+}
