@@ -1,3 +1,6 @@
+import sys
+import types
+
 import pytest
 
 from factories import JOB
@@ -26,3 +29,26 @@ def test_hr_prompt_rejects_an_unknown_provider():
     """An unknown provider name raises ValueError."""
     with pytest.raises(ValueError):
         HRPromptScreener(provider="carrier-pigeon")
+
+
+def test_anthropic_reply_without_text_names_the_stop_reason(monkeypatch):
+    """A reply with only a thinking block raises with its stop_reason; no network call."""
+    calls = []
+
+    class FakeMessages:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            return types.SimpleNamespace(
+                stop_reason="max_tokens",
+                content=[types.SimpleNamespace(type="thinking", thinking="")],
+            )
+
+    class FakeAnthropic:
+        def __init__(self, *args, **kwargs):
+            self.messages = FakeMessages()
+
+    monkeypatch.setitem(sys.modules, "anthropic", types.SimpleNamespace(Anthropic=FakeAnthropic))
+    with pytest.raises(ValueError, match="stop_reason=max_tokens"):
+        HRPromptScreener(provider="anthropic").score("cv", None, JOB)
+    assert calls[0]["thinking"] == {"type": "disabled"}
+    assert calls[0]["max_tokens"] == 300
