@@ -3,10 +3,12 @@
 Owner: A.
 """
 
+import os
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel
+import yaml
+from pydantic import BaseModel, ValidationError
 
 DEFAULT_RULES_PATH = Path(__file__).with_name("rules.yaml")
 RULES_PATH_ENV = "TWIN_RULES_PATH"
@@ -60,4 +62,21 @@ def load_rules(path: Path | str | None = None) -> Rules:
         RulesError: the file does not exist, is not valid YAML, or does not match Rules.
             The message is one plain sentence naming the file, never a traceback.
     """
-    raise NotImplementedError
+    if path is None:
+        path = os.environ.get(RULES_PATH_ENV) or DEFAULT_RULES_PATH
+    path = Path(path)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError:
+        raise RulesError(f"The rules file {path} does not exist or cannot be read.") from None
+    try:
+        data = yaml.safe_load(text)
+    except yaml.YAMLError:
+        raise RulesError(f"The rules file {path} is not valid YAML.") from None
+    try:
+        return Rules.model_validate(data)
+    except ValidationError as e:
+        fields = sorted({".".join(str(p) for p in err["loc"]) or "(root)" for err in e.errors()})
+        raise RulesError(
+            f"The rules file {path} is missing or has invalid sections: {', '.join(fields[:5])}."
+        ) from None

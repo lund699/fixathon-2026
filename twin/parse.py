@@ -20,7 +20,15 @@ def extract_text(pdf_bytes: bytes) -> str:
     Raises:
         ParseError: pdf_bytes is empty or is not a readable PDF.
     """
-    raise NotImplementedError
+    if not pdf_bytes:
+        raise ParseError("The upload is empty.")
+    import pymupdf
+
+    try:
+        with pymupdf.open(stream=pdf_bytes, filetype="pdf") as doc:
+            return "".join(page.get_text() for page in doc)
+    except Exception:
+        raise ParseError("The upload is not a readable PDF.") from None
 
 
 def parse_cv(pdf_bytes: bytes) -> CV:
@@ -31,4 +39,6 @@ def parse_cv(pdf_bytes: bytes) -> CV:
     Raises:
         ParseError: pdf_bytes is empty, or (real version) the LLM's JSON does not validate.
     """
-    raise NotImplementedError
+    if not pdf_bytes:
+        raise ParseError("The upload is empty.")
+    return CV.model_validate_json(FIXTURE_CV_PATH.read_text(encoding="utf-8"))
