@@ -69,7 +69,7 @@ def analyse(results: list[RunResult], personas: list[Persona]) -> StatsReport:
         if p.id == REFERENCE_ID or not table.get(p.id):
             continue
         ref = REFERENCE_ID if p.compare_to == "original" else p.compare_to
-        rows.append(_compare(p.id, ref, table.get(p.id, {}), table.get(ref, {})))
+        rows.append(_compare(p.id, ref, table[p.id], table.get(ref, {})))
     for a, b in CONTRASTS:
         if table.get(a) and table.get(b):
             rows.append(_compare(f"{a}-vs-{b}", b, table[a], table[b]))

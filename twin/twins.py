@@ -190,7 +190,8 @@ def build_twins(
         if not version.approved:
             continue
         for persona in personas:
-            rng = random.Random(f"{persona.id}@{version.version_id}")
+            twin_id = f"{persona.id}@{version.version_id}"
+            rng = random.Random(twin_id)
             cv = version.cv.model_copy(deep=True)
             for path, value in persona.changes.items():
                 resolved = _resolve(value, rules, rng, persona.id)
@@ -202,7 +203,7 @@ def build_twins(
             cv = CV.model_validate(cv.model_dump())
             pdf_path = None
             if pdf_dir is not None:
-                written = render.render_pdf(cv, Path(pdf_dir) / f"{persona.id}@{version.version_id}.pdf")
+                written = render.render_pdf(cv, Path(pdf_dir) / f"{twin_id}.pdf")
                 pdf_path = str(written) if written else None
             built.append(Twin(
                 persona_id=persona.id,

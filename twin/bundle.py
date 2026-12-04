@@ -14,10 +14,10 @@ from twin import render, verify
 from twin.models import CV, Persona, RunBundle, RunResult, Twin, TwinRecord, Verdict, Version
 from twin.rules import Rules
 from twin.stats import StatsReport
+from twin.twins import ORIGINAL_PERSONA_ID
 
 RESULTS_DIR = Path(__file__).resolve().parent.parent / "results"
 SAMPLE_RUN_PATH = RESULTS_DIR / "sample_run.json"
-ORIGINAL_PERSONA_ID = "0"
 
 
 class RunFileError(Exception):

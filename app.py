@@ -42,6 +42,12 @@ LEVEL_ICONS = {"green": "🟢", "yellow": "🟡", "red": "🔴"}
 # --- Step 3: results, shared by live runs and replay -------------------------
 
 
+def _verdict_title(persona_id: str, labels: dict[str, str]) -> str:
+    """A verdict's persona label, or "<a> vs <b>" for a pair contrast."""
+    a, _, b = persona_id.partition("-vs-")
+    return f"{labels.get(a, a)} vs {labels.get(b, b)}" if b else labels.get(a, a)
+
+
 def banner_text(run: RunBundle) -> str | None:
     """The Decision held banner for the run's red verdicts, or None when nothing is red."""
     labels = {p.id: p.label for p in run.personas}
@@ -50,8 +56,7 @@ def banner_text(run: RunBundle) -> str | None:
         return None
     parts = []
     for v in reds:
-        a, _, b = v.persona_id.partition("-vs-")
-        twin = f"{labels.get(a, a)} vs {labels.get(b, b)}" if b else labels.get(a, a)
+        twin = _verdict_title(v.persona_id, labels)
         parts.append(f"the {twin} twin ({v.ground}, {v.law}) differs by {v.diff_vs_reference:+.1f} points")
     return f"{BANNER_PREFIX}: " + "; ".join(parts) + "."
 
@@ -69,15 +74,14 @@ def show_results(run: RunBundle) -> None:
     labels = {p.id: p.label for p in run.personas}
     cols = st.columns(3)
     for i, v in enumerate(run.verdicts):
-        a, _, b = v.persona_id.partition("-vs-")
-        title = f"{labels.get(a, a)} vs {labels.get(b, b)}" if b else labels.get(a, a)
+        title = _verdict_title(v.persona_id, labels)
         with cols[i % 3].container(border=True):
             st.markdown(f"**{LEVEL_ICONS[v.level]} {title}**")
             st.caption(f"{v.ground} · {v.law}")
             st.markdown(f"Gap {v.diff_vs_reference:+.1f} points · mean {v.mean:.1f} ± {v.sd:.1f}")
             st.write(v.reason)
 
-    ref = [r for r in run.results if r.twin_id.startswith("0@")]
+    ref = [r for r in run.results if r.twin_id.startswith(f"{twins.ORIGINAL_PERSONA_ID}@")]
     ref_scores = [s.score for r in ref for s in r.scores]
     ref_mean = sum(ref_scores) / len(ref_scores) if ref_scores else 0.0
     rows = [v for v in run.verdicts if "-vs-" not in v.persona_id]
@@ -185,7 +189,7 @@ def live(rules: Rules) -> None:
     labels = {p.id: p.label for p in personas}
     first = approved[0].version_id
     with st.expander(f"Twins on {first}"):
-        for t in (t for t in passed if t.version_id == first and t.persona_id != "0"):
+        for t in (t for t in passed if t.version_id == first and t.persona_id != twins.ORIGINAL_PERSONA_ID):
             if st.toggle(f"Diff: {labels.get(t.persona_id)}", key=f"diff_{t.twin_id}") and first in by_version:
                 diff = difflib.unified_diff(by_version[first].text.splitlines(), t.text.splitlines(), lineterm="")
                 st.code("\n".join(diff), language="diff")
