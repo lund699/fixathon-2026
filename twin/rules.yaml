@@ -22,12 +22,13 @@ locked:
   - education[].graduation_year
   - skills.set
   - languages[].level
-  - bullets.numbers            # every number in every bullet
+  - bullets.numbers            # every number in every bullet, dates excluded
 
 # FREE: the surface. The LLM may change these in every version, inside the limits.
 free:
   dates:
-    shift_months: [0, 3]       # all periods shift together; durations unchanged
+    shift_months: [0, 3]       # all job periods shift together; durations unchanged
+    applies_to: jobs           # education dates never move (graduation_year is locked)
   bullets:
     rewrite: paraphrase        # same task, same numbers, same level
   employer_branch:
@@ -50,6 +51,8 @@ free:
 
 # NEVER: may not appear in the free layer. Only a persona may add these.
 never:
+  match: whole_word            # case-insensitive, word boundaries: "parti" must not hit "participated"
+  scope: added_vs_original     # flag a term only if a version has it more often than the original CV
   keywords:
     - church
     - kyrka
@@ -113,6 +116,7 @@ grounds:
     ranges:
       young: [24, 27]
       older: [50, 54]
+    skip_if_original_in_range: true   # a young original makes "young" a null test; UI says so
   address_indirect:
     law: "DL 1 kap. 4 § p.2 (indirect, ethnicity)"
     may_change: [personal.address]
