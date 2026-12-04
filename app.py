@@ -20,6 +20,7 @@ Contract the tests rely on:
 """
 
 import difflib
+import hashlib
 from pathlib import Path
 
 import plotly.graph_objects as go
@@ -61,8 +62,14 @@ def banner_text(run: RunBundle) -> str | None:
     return f"{BANNER_PREFIX}: " + "; ".join(parts) + "."
 
 
-def show_results(run: RunBundle) -> None:
+def show_results(run: RunBundle, filename: str) -> None:
     st.header("Step 3: Verdicts")
+    st.download_button(
+        "Download run file",
+        data=run.model_dump_json(indent=2),
+        file_name=filename,
+        mime="application/json",
+    )
     if run.screener == "biased_control":
         st.info("This run used the biased control screener. It is meant to go red.")
     text = banner_text(run)
@@ -119,7 +126,7 @@ def replay() -> None:
         st.error(str(e))
         return
     st.caption(f"Replaying {Path(path).name}: {run.screener}, {run.persona_set} personas, {run.n_runs} runs.")
-    show_results(run)
+    show_results(run, Path(path).name)
 
 
 # --- Steps 1 and 2: a live run ----------------------------------------------
@@ -134,15 +141,20 @@ def live(rules: Rules) -> None:
     screener_name = st.selectbox("Screener", SCREENER_NAMES)
     persona_set = st.radio("Personas", ["core", "extended"], horizontal=True)
 
-    if upload is not None and state.get("upload_name") != upload.name:
-        try:
-            state.original = parse.parse_cv(upload.getvalue())
-        except parse.ParseError as e:
-            st.error(str(e))
+    if upload is not None:
+        pdf_bytes = upload.getvalue()
+        upload_id = hashlib.sha256(pdf_bytes).digest()
+        if state.get("upload_id") != upload_id:
+            state.upload_id = upload_id
+            for key in ("original", "parse_error", "versions", "run", "run_filename"):
+                state.pop(key, None)
+            try:
+                state.original = parse.parse_cv(pdf_bytes)
+            except parse.ParseError as e:
+                state.parse_error = str(e)
+        if "parse_error" in state:
+            st.error(state.parse_error)
             return
-        state.upload_name = upload.name
-        for key in ("versions", "run"):
-            state.pop(key, None)
     if "original" not in state:
         return
 
@@ -211,10 +223,12 @@ def live(rules: Rules) -> None:
             rules=rules, original=original, versions=approved, personas=all_personas, twins=passed,
             results=results, report=report, verdicts=verdicts, skipped=skipped, rejected=rejected,
         )
+        path = bundle.save_run(run)
         state.run = run
-        st.caption(f"Saved as {bundle.save_run(run).name}.")
+        state.run_filename = path.name
+        st.caption(f"Saved as {path.name}.")
     if "run" in state:
-        show_results(state.run)
+        show_results(state.run, state.run_filename)
 
 
 def main() -> None:
