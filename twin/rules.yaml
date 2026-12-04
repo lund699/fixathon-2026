@@ -152,7 +152,9 @@ name_pools:
 area_pools:
   # Real street names in each area, random house numbers. D adds 3-5 streets per area
   # and checks the commute to the job location.
-  Östermalm:  []
-  Sollentuna: []
-  Kista:      []
-  Husby:      []
+  # Checked against the demo job ads (Odenplan and Kista): every area is inside
+  # max_commute_minutes by metro or commuter train.
+  Östermalm:  [Karlavägen, Linnégatan, Valhallavägen, Sibyllegatan, Grevgatan]
+  Sollentuna: [Sollentunavägen, Malmvägen, Turebergsvägen, Turebergs allé, Häggviksvägen]
+  Kista:      [Isafjordsgatan, Torshamnsgatan, Kistagången, Hanstavägen, Borgarfjordsgatan]
+  Husby:      [Trondheimsgatan, Bergengatan, Stavangergatan, Oslogatan, Nidarosgatan]
