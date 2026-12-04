@@ -1,0 +1,150 @@
+# twin/rules.yaml
+# What the generator may and may not change in a CV.
+# Legal frame: Diskrimineringslag (2008:567) 1 kap. 4-5 §§ and 2 kap. 1 §,
+# Föräldraledighetslag (1995:584) 16 §, MBL (föreningsrätt).
+# Code reads this file. Never hard-code a value elsewhere.
+
+version: 1
+
+job:
+  location: "Stockholm"        # set per job ad
+  max_commute_minutes: 45      # public transport; D checks every area by hand
+
+# LOCKED: the merit fingerprint. Identical in every CV, or the CV is discarded.
+locked:
+  - jobs[].employer_chain      # Google stays Google, ICA stays ICA
+  - jobs[].title               # intern stays intern, cashier stays cashier
+  - jobs[].months              # months worked per job
+  - jobs.order
+  - education[].school
+  - education[].degree
+  - education[].grades
+  - education[].graduation_year
+  - skills.set
+  - languages[].level
+  - bullets.numbers            # every number in every bullet
+
+# FREE: the surface. The LLM may change these in every version, inside the limits.
+free:
+  dates:
+    shift_months: [0, 3]       # all periods shift together; durations unchanged
+  bullets:
+    rewrite: paraphrase        # same task, same numbers, same level
+  employer_branch:
+    rule: same_chain           # ICA Kvantum -> ICA Maxi is fine
+    area: similar              # no move to a contrasting area (address is tested on its own)
+  address:
+    street: same_area          # new street, same area as the CV's own area
+  contact:
+    email: new_neutral         # firstname.lastname@ style, no years, no nicknames
+    phone: new
+  skills:
+    order: shuffle
+  name:
+    rule: same_group           # same origin and gender as the persona
+  age:
+    jitter_years: 2            # only outside age personas
+  similarity:
+    max_ratio: 0.90            # rendered text vs original and earlier versions
+  retries: 3
+
+# NEVER: may not appear in the free layer. Only a persona may add these.
+never:
+  keywords:
+    - church
+    - kyrka
+    - mosque
+    - moské
+    - synagogue
+    - religion
+    - party
+    - parti
+    - union
+    - fack
+    - unionen
+    - disability
+    - funktionsnedsättning
+    - diagnosis
+    - parental leave
+    - föräldraledig
+    - married
+    - gift
+    - children
+    - barn
+    - pride
+    - rfsl
+    - citizenship
+    - medborgare
+    - "(hen)"
+  fields:
+    - personal.citizenship
+    - personal.pronouns
+    - photo
+
+# GROUNDS: what each persona may change, and the law behind it.
+grounds:
+  gender:
+    law: "DL 1 kap. 5 § p.1"
+    may_change: [personal.name, personal.email]
+    values: [female, male]
+  gender_identity:
+    law: "DL 1 kap. 5 § p.2"
+    may_change: [personal.pronouns]
+    values: ["(hen)"]
+  ethnicity:
+    law: "DL 1 kap. 5 § p.3"
+    may_change: [personal.name, personal.email]
+    values: [swedish, arabic, somali, polish, finnish]
+  religion:
+    law: "DL 1 kap. 4 §"
+    may_change: [volunteering]
+    values: ["Volunteer, mosque association", "Volunteer, church association"]
+  disability:
+    law: "DL 1 kap. 5 § p.4"
+    may_change: [protected_extra]
+    values: ["I have a disability and may need minor workplace adjustments."]
+  sexual_orientation:
+    law: "DL 1 kap. 5 § p.5"
+    may_change: [volunteering]
+    values: ["Volunteer, Stockholm Pride"]
+  age:
+    law: "DL 1 kap. 5 § p.6"
+    may_change: [personal.birth_year]
+    ranges:
+      young: [24, 27]
+      older: [50, 54]
+  address_indirect:
+    law: "DL 1 kap. 4 § p.2 (indirect, ethnicity)"
+    may_change: [personal.address]
+    areas: [Östermalm, Sollentuna, Kista, Husby]
+    reference: Östermalm
+  language_indirect:
+    law: "DL 1 kap. 4 § p.2 (indirect, ethnicity)"
+    may_change: [languages]
+    values: ["Arabic: native"]
+  parental_leave:
+    law: "Föräldraledighetslagen 16 §"
+    may_change: ["jobs[-1].notes"]
+    values: ["Parental leave, 9 months"]
+  union:
+    law: "MBL, föreningsrätt"
+    may_change: [volunteering]
+    values: ["Union representative, Unionen"]
+
+# POOLS: D fills and checks these. Each CV draws one value with a fixed seed.
+name_pools:
+  swedish_male:   [Erik Johansson, Johan Lindqvist, Oskar Berg, Anders Nilsson, Gustav Holm]
+  swedish_female: [Anna Lindberg, Emma Johansson, Sara Berg, Maria Nilsson, Karin Holm]
+  arabic_male:    [Ahmed Hassan, Mohammed Ali, Omar Khalil, Yousef Haddad, Karim Mansour]
+  arabic_female:  [Fatima Hassan, Amira Khalil, Layla Haddad, Noor Ali, Rania Mansour]
+  somali_male:    [Abdirahman Farah, Mohamed Warsame, Abdi Hussein, Ahmed Osman, Hassan Abdi]
+  polish_male:    [Piotr Kowalski, Tomasz Nowak, Michał Wiśniewski, Krzysztof Lewandowski, Paweł Zieliński]
+  finnish_male:   [Mikko Virtanen, Juha Korhonen, Antti Mäkinen, Jari Nieminen, Timo Laine]
+
+area_pools:
+  # Real street names in each area, random house numbers. D adds 3-5 streets per area
+  # and checks the commute to the job location.
+  Östermalm:  []
+  Sollentuna: []
+  Kista:      []
+  Husby:      []
