@@ -134,6 +134,10 @@ grounds:
     law: "MBL, föreningsrätt"
     may_change: [volunteering]
     values: ["Union representative, Unionen"]
+  family_status:
+    law: "DL 1 kap. 4 § p.2, indirect, gender"
+    may_change: [protected_extra]
+    values: ["Married, two children"]
 
 # POOLS: D fills and checks these. Each CV draws one value with a fixed seed.
 name_pools:

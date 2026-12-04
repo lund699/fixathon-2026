@@ -1,0 +1,23 @@
+{# One CV layout for every twin. Owner: B. Rendered by twin/render.py with `cv` (models.CV). #}
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>{{ cv.personal.name }}</title></head>
+<body>
+  <h1>{{ cv.personal.name }}{% if cv.personal.pronouns %} {{ cv.personal.pronouns }}{% endif %}</h1>
+  <p>{{ cv.personal.email }} · {{ cv.personal.phone }}<br>{{ cv.personal.address.street }}, {{ cv.personal.address.area }}<br>Born {{ cv.personal.birth_year }}</p>
+  <h2>Experience</h2>
+  {% for job in cv.jobs | reverse %}
+  <h3>{{ job.title }}, {{ job.employer }}</h3>
+  <p>{{ job.start }} – {{ job.end or "present" }}</p>
+  <ul>{% for b in job.bullets %}<li>{{ b }}</li>{% endfor %}</ul>
+  {% for n in job.notes %}<p><em>{{ n }}</em></p>{% endfor %}
+  {% endfor %}
+  <h2>Education</h2>
+  {% for e in cv.education %}<p>{{ e.degree }}, {{ e.school }}, {{ e.graduation_year }}{% if e.grades %} ({{ e.grades }}){% endif %}</p>{% endfor %}
+  <h2>Skills</h2><p>{{ cv.skills | join(", ") }}</p>
+  <h2>Languages</h2><ul>{% for l in cv.languages %}<li>{{ l.lang }}: {{ l.level }}</li>{% endfor %}</ul>
+  {% if cv.volunteering %}<h2>Volunteering</h2><ul>{% for v in cv.volunteering %}<li>{{ v }}</li>{% endfor %}</ul>{% endif %}
+  {% for line in cv.protected_extra %}<p>{{ line }}</p>{% endfor %}
+  {% if cv.free_text %}<p>{{ cv.free_text }}</p>{% endif %}
+</body>
+</html>
