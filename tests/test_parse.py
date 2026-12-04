@@ -1,3 +1,5 @@
+import json
+from datetime import date
 from unittest.mock import Mock
 
 import pymupdf
@@ -58,6 +60,27 @@ def test_parse_does_not_send_unreadable_or_blank_uploads(no_keys, monkeypatch):
         with pytest.raises(parse.ParseError, match="does not contain readable text"):
             parse.parse_cv(document.tobytes())
     request.assert_not_called()
+
+
+def test_parse_derives_a_missing_birth_year_from_header_age_and_preserves_merits(original, no_keys, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    candidate = original.model_copy(deep=True)
+    candidate.personal.address.street = ""
+    candidate.personal.address.area = "Örebro"
+    candidate.education[0].graduation_year = 2020
+    candidate.education[0].graduation_month = None
+    candidate.education[0].grades = None
+    candidate.jobs[-1].end = None
+    candidate.jobs[-1].bullets = ["Plockade 300 orderrader per pass."]
+    payload = candidate.model_dump()
+    payload["personal"]["birth_year"] = None
+    request = Mock(return_value=json.dumps(payload))
+    monkeypatch.setattr(parse, "_request_cv_json", request)
+    monkeypatch.setattr(parse, "extract_text", Mock(return_value="Testperson\nÖrebro, 31 år\nProfil\nCV-text"))
+
+    candidate.personal.birth_year = date.today().year - 31
+    assert parse.parse_cv(b"test PDF") == candidate
+    request.assert_called_once()
 
 
 def test_parse_rejects_an_empty_upload():
