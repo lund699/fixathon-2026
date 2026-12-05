@@ -13,5 +13,6 @@ pytest>=8
 weasyprint>=62
 # LLM providers (B): install the one in your .env
 # openai
-# anthropic
+# anthropic: needed for live version writing in twin/skins.py (#7, #11)
+anthropic
 # google-genai
