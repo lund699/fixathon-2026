@@ -29,6 +29,16 @@ MODELS = {
     "anthropic": "claude-haiku-5-5",
     "gemini": "gemini-2.5-flash",
 }
+ANTHROPIC_SCORE_FORMAT = {
+    "type": "json_schema",
+    "schema": {
+        "type": "object",
+        "properties": {"score": {"type": "number"}, "advance": {"type": "boolean"}},
+        "required": ["score", "advance"],
+        "additionalProperties": False,
+    },
+}
+"""Structured-output schema for the anthropic call; the same as SCORE_FORMAT in scripts/run_real.py."""
 OLLAMA_URL = "http://localhost:11434/api/chat"
 _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 
@@ -98,13 +108,20 @@ class HRPromptScreener(Screener):
     def _call_anthropic(self, user: str) -> str:
         import anthropic
 
+        # Haiku 5.5 thinks by default, and thinking can use all 300 tokens before any
+        # text is written. These settings match scripts/run_real.py so both score alike.
         response = anthropic.Anthropic().messages.create(
             model=MODELS["anthropic"],
             max_tokens=300,
+            thinking={"type": "disabled"},
+            output_config={"format": ANTHROPIC_SCORE_FORMAT},
             system=self.prompt,
             messages=[{"role": "user", "content": user}],
         )
-        return "".join(block.text for block in response.content if block.type == "text")
+        text = "".join(block.text for block in response.content if block.type == "text")
+        if not text:
+            raise ValueError(f"Anthropic returned no text (stop_reason={response.stop_reason}).")
+        return text
 
     def _call_gemini(self, user: str) -> str:
         from google import genai
